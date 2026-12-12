@@ -1,0 +1,96 @@
+###########################################################################################
+# Ceci est un fichier YML. Fais attention en le modifiant. Vérifie tes modifications      #
+# dans un validateur YAML comme celui de http://yaml-online-parser.appspot.com            #
+###########################################################################################
+# Ces textes complètent ceux de BentoBox. N'importe quel texte de BentoBox peut être
+# remplacé en le plaçant sous la clé caveblock. Les préfixes ci-dessous remplacent
+# [prefix_island], [prefix_an-island], etc. dans les textes par défaut de BentoBox,
+# donc la plupart des textes n'ont pas besoin d'être redéfinis ici.
+
+caveblock:
+  prefixes:
+    island: grotte
+    Island: Grotte
+    Islands: Grottes
+    an-island: une grotte
+    islands: grottes
+    your-island: ta grotte
+    Your-island: Ta grotte
+    the-island: "la grotte"
+    The-island: "La grotte"
+    their-island: sa grotte
+    Their-island: Sa grotte
+
+  sign:
+    line0: "<red>CaveBlock"
+    line1: "Bienvenue !"
+    line2: "[name]"
+    line3: "Creuse ! <red><3"
+
+  informational:
+    to-nether: "Pas de chance, tu es tombé dans le Nether."
+    to-the-end: "Tu as atteint l'End."
+    to-normal: "De retour dans ta grotte."
+
+  general:
+    errors:
+      cave-limit-reached: "<red>Tu as atteint le sommet de ta grotte. Tu ne peux pas monter plus haut !"
+
+  commands:
+    admin:
+      reload:
+        reloaded: "<green>Configuration CaveBlock rechargée. Les changements s'appliquent aux nouveaux chunks. Le nom du monde, les dimensions et les alias de commande nécessitent un redémarrage du serveur."
+      info:
+        no-island: "<red>Tu n'es pas dans une grotte en ce moment..."
+        # Les textes par défaut de BentoBox ci-dessous utilisent le mot "islands" tel quel, pas un préfixe
+        islands-in-trash: "<light_purple>Le joueur a des grottes à la corbeille."
+      trash:
+        no-unowned-in-trash: "<red>Aucune grotte sans propriétaire à la corbeille"
+        no-islands-in-trash: "<red>Le joueur n'a aucune grotte à la corbeille"
+        description: "affiche les grottes sans propriétaire ou les grottes du joueur à la corbeille"
+        title: "<light_purple>=========== Grottes à la corbeille ==========="
+      emptytrash:
+        description: "vide la corbeille du joueur, ou toutes les grottes sans propriétaire à la corbeille"
+    island:
+      team:
+        invite:
+          accept:
+            confirmation: |-
+              <red>Tu es sûr de vouloir accepter cette invitation ?
+              <red><bold>Tu vas <underlined>PERDRE<reset> <red><bold>ta grotte actuelle !
+
+  ranks:
+    owner: "Roi nain"
+    sub-owner: "Chevalier nain"
+    member: "Nain"
+    trusted: "De confiance"
+    coop: "Coop"
+    visitor: "Humain"
+    banned: "Orc"
+
+  protection:
+    flags:
+      ISLAND_RESPAWN:
+        description: |-
+          <green>Les joueurs réapparaissent
+          <green>dans leur grotte
+      OFFLINE_GROWTH:
+        description: |-
+          <green>Désactivé, les plantes
+          <green>ne poussent pas dans les grottes
+          <green>dont tous les membres sont hors ligne.
+          <green>Peut aider à réduire le lag.
+      OFFLINE_REDSTONE:
+        description: |-
+          <green>Désactivé, la redstone
+          <green>ne fonctionne pas dans les grottes
+          <green>dont tous les membres sont hors ligne.
+          <green>Peut aider à réduire le lag.
+          <green>N'affecte pas la grotte du spawn.
+
+protection:
+  flags:
+    SKY_WALKER_FLAG:
+      description: "<dark_purple><italic>Active/désactive\n<dark_purple><italic> la possibilité de marcher sur\n<dark_purple><italic> le toit du monde des grottes\n<dark_purple><italic> sans permission supplémentaire."
+      name: "Sky Walker"
+      hint: "Permet de marcher sur le toit de la grotte."
