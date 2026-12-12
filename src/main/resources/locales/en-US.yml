@@ -14,6 +14,12 @@ caveblock:
     Islands: Caves
     an-island: a cave
     islands: caves
+    your-island: your cave
+    Your-island: Your cave
+    the-island: "the cave"
+    The-island: "The cave"
+    their-island: their cave
+    Their-island: Their cave
 
   sign:
     line0: "<red>CaveBlock"

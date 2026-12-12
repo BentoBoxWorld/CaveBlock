@@ -14,6 +14,12 @@ caveblock:
     Islands: Grottes
     an-island: une grotte
     islands: grottes
+    your-island: ta grotte
+    Your-island: Ta grotte
+    the-island: "la grotte"
+    The-island: "La grotte"
+    their-island: sa grotte
+    Their-island: Sa grotte
 
   sign:
     line0: "<red>CaveBlock"
