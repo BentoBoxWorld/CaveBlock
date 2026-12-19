@@ -103,7 +103,7 @@ public class ChunkGeneratorWorld extends ChunkGenerator {
     /**
      * Let vanilla noise run for the overworld. This gives us the full 1.18+ cave
      * system (noise caves, aquifers, underground biome transitions). For nether/end
-     * we fill manually via {@link #generateNoise}.
+     * we fill manually in {@link #generateSurface}.
      */
     @Override
     public boolean shouldGenerateNoise() {
@@ -164,9 +164,24 @@ public class ChunkGeneratorWorld extends ChunkGenerator {
     // -------------------------------------------------------------------------
 
     /**
-     * Fills nether and end chunks with their base material and carves
-     * noise-based caves through them. Not called for the overworld — vanilla
-     * noise handles it when {@link #shouldGenerateNoise} is true.
+     * Shapes the overworld. The server always calls this method, whatever
+     * {@link #shouldGenerateNoise} returns, so the fill replaces the vanilla noise.
+     *
+     * <p>From Minecraft 26.4 this stage only keeps air, fluids and "solid": every solid
+     * block placed here turns into stone, and anything above the vanilla noise height
+     * (Y 127 in the nether and end) is dropped. The nether and end are therefore filled in
+     * {@link #generateSurface}, which also restores the overworld's main block.</p>
+     */
+    @Override
+    public void generateNoise(WorldInfo worldInfo, Random random, int chunkX, int chunkZ, ChunkData chunkData) {
+        if (worldInfo.getEnvironment() == World.Environment.NORMAL) {
+            fillAndCarve(worldInfo, chunkX, chunkZ, chunkData);
+        }
+    }
+
+    /**
+     * Fills a chunk with the main block of its world and carves
+     * noise-based caves through it.
      *
      * <p>Unlike the old approach (a solid fill peppered with random single-block
      * holes, floating fire and stray lava by the populator), the rock is now
@@ -175,9 +190,7 @@ public class ChunkGeneratorWorld extends ChunkGenerator {
      * stays fully enclosed, and in the nether the lowest cave voids fill with a
      * lava sea instead of open air.</p>
      */
-    @Override
-    public void generateNoise(WorldInfo worldInfo, Random random, int chunkX, int chunkZ, ChunkData chunkData) {
-        // Only called for NETHER and THE_END; overworld is handled by vanilla.
+    private void fillAndCarve(WorldInfo worldInfo, int chunkX, int chunkZ, ChunkData chunkData) {
         final World.Environment env = worldInfo.getEnvironment();
         final int minHeight = worldInfo.getMinHeight();
         final int worldHeight = Math.min(worldInfo.getMaxHeight(), this.settings.getWorldDepth());
@@ -239,7 +252,8 @@ public class ChunkGeneratorWorld extends ChunkGenerator {
      * every underground cave, tunnel, and water pocket exactly as vanilla generated them.
      * Finally, a bedrock or stone roof slab is placed at the top if configured.</p>
      *
-     * <p>For <b>nether/end</b>, only the configurable roof layer is placed.</p>
+     * <p>For <b>nether/end</b>, the whole chunk is filled and carved, and the configurable
+     * roof layer is placed.</p>
      */
     @Override
     public void generateSurface(WorldInfo worldInfo, Random random, int chunkX, int chunkZ, ChunkData chunkData) {
@@ -254,6 +268,9 @@ public class ChunkGeneratorWorld extends ChunkGenerator {
             // Optional density control: re-solidify a fraction of the vanilla caves
             // so the overworld is not "nothing but passageways" (issue #111).
             final double caveFill = settings.getOverworldCaveFill();
+            if (fillMaterial != Material.STONE) {
+                restoreMainBlock(chunkData, minHeight, maxHeight, fillMaterial);
+            }
             final NoiseCaveGenerator fillField = caveFill > 0 ? getCaveGenerator(worldInfo.getSeed()) : null;
             for (int x = 0; x < 16; x++) {
                 final int worldX = (chunkX << 4) + x;
@@ -269,7 +286,8 @@ public class ChunkGeneratorWorld extends ChunkGenerator {
             Material roofMaterial = settings.isNormalRoof() ? Material.BEDROCK : settings.getNormalMainBlock();
             chunkData.setRegion(0, maxHeight - 1, 0, 16, maxHeight, 16, roofMaterial);
         } else {
-            // Nether / End: just place the roof at worldDepth - 1
+            fillAndCarve(worldInfo, chunkX, chunkZ, chunkData);
+            // Nether / End: place the roof at worldDepth - 1
             int worldHeight = Math.min(maxHeight, settings.getWorldDepth());
             Material roofMaterial = getGroundRoofMaterial(env);
             chunkData.setRegion(0, worldHeight - 1, 0, 16, worldHeight, 16, roofMaterial);
@@ -316,6 +334,22 @@ public class ChunkGeneratorWorld extends ChunkGenerator {
     // -------------------------------------------------------------------------
     // Section: Helpers
     // -------------------------------------------------------------------------
+
+    /**
+     * Puts back the configured main block where the server turned it into stone after the
+     * noise stage (Minecraft 26.4 and later). Does nothing on older servers, which keep it.
+     */
+    private void restoreMainBlock(ChunkData chunkData, int minHeight, int maxHeight, Material mainBlock) {
+        for (int y = minHeight; y < maxHeight; y++) {
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    if (chunkData.getType(x, y, z) == Material.STONE) {
+                        chunkData.setBlock(x, y, z, mainBlock);
+                    }
+                }
+            }
+        }
+    }
 
     /**
      * Caps a single block column by replacing sky air and surface water with stone.
