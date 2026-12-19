@@ -13,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -270,6 +271,48 @@ class ChunkGeneratorWorldTest {
         int remaining = countCaveAir(store);
         assertTrue(remaining > 0 && remaining < CAVE_COUNT,
                 "Fill 0.5 should thin but not clear the caves, left " + remaining);
+    }
+
+    /**
+     * From Minecraft 26.4 solid blocks placed in the noise stage turn into stone, so the
+     * nether and end must be filled in the surface stage.
+     */
+    @Test
+    void testNetherAndEndAreFilledInSurfaceStage() {
+        for (World.Environment env : List.of(World.Environment.NETHER, World.Environment.THE_END)) {
+            when(worldInfo.getEnvironment()).thenReturn(env);
+            when(worldInfo.getMinHeight()).thenReturn(MIN_HEIGHT);
+            when(worldInfo.getMaxHeight()).thenReturn(MAX_HEIGHT);
+            when(worldInfo.getSeed()).thenReturn(123L);
+            Map<String, Material> store = new HashMap<>();
+            ChunkData data = buildChunkData(store);
+            store.clear();
+            ChunkGeneratorWorld cg = new ChunkGeneratorWorld(addon, env);
+
+            cg.generateNoise(worldInfo, new Random(0), 0, 0, data);
+            assertTrue(store.isEmpty(), env + " must not be placed in the noise stage");
+
+            cg.generateSurface(worldInfo, new Random(0), 0, 0, data);
+            Material main = env == World.Environment.NETHER ? settings.getNetherMainBlock() : settings.getEndMainBlock();
+            assertEquals(main, store.get("0,1,0"));
+            assertEquals(main, store.get("15," + (MAX_HEIGHT - 2) + ",15"));
+            assertTrue(store.containsKey("0," + (MAX_HEIGHT - 1) + ",0"), "Roof must be placed");
+        }
+    }
+
+    /**
+     * The overworld's shape comes from the noise stage, which leaves stone from Minecraft
+     * 26.4, so the surface stage must put the configured main block back.
+     */
+    @Test
+    void testGenerateSurfaceNormalRestoresMainBlock() {
+        settings.setNormalMainBlock(Material.DEEPSLATE);
+        Map<String, Material> store = new HashMap<>();
+        ChunkData data = buildChunkData(store);
+        runNormalSurface(data);
+
+        assertEquals(Material.DEEPSLATE, store.get("0,10,0"));
+        assertEquals(CAVE_COUNT, countCaveAir(store), "Caves must be left alone");
     }
 
     /** Runs generateSurface for a NORMAL world over chunk (0,0). */
