@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.HashMap;
@@ -301,24 +302,96 @@ class ChunkGeneratorWorldTest {
     }
 
     /**
-     * The overworld's shape comes from the noise stage, which leaves stone from Minecraft
-     * 26.4, so the surface stage must put the configured main block back.
+     * The server calls generateNoise for the overworld after vanilla noise has run,
+     * so it must not touch the chunk or the vanilla caves are lost.
      */
     @Test
-    void testGenerateSurfaceNormalRestoresMainBlock() {
-        settings.setNormalMainBlock(Material.DEEPSLATE);
+    void testGenerateNoiseNormalLeavesVanillaTerrain() {
+        lenient().when(worldInfo.getEnvironment()).thenReturn(World.Environment.NORMAL);
+        ChunkData data = mock(ChunkData.class);
+        new ChunkGeneratorWorld(addon, World.Environment.NORMAL)
+                .generateNoise(worldInfo, new Random(0), 0, 0, data);
+        verifyNoInteractions(data);
+    }
+
+    /**
+     * Stone becomes deepslate at Y 0 and below, is mixed between Y 1 and 7, and stays
+     * stone from Y 8. Blocks other than stone are not replaced.
+     */
+    @Test
+    void testGenerateSurfaceNormalPlacesDeepslate() {
         Map<String, Material> store = new HashMap<>();
         ChunkData data = buildChunkData(store);
-        runNormalSurface(data);
+        store.put(key(3, -10, 3), Material.CAVE_AIR);
+        store.put(key(4, -10, 4), Material.RAW_IRON_BLOCK);
+        runNormalSurface(data, -64);
 
-        assertEquals(Material.DEEPSLATE, store.get("0,10,0"));
-        assertEquals(CAVE_COUNT, countCaveAir(store), "Caves must be left alone");
+        assertEquals(Material.DEEPSLATE, store.get(key(0, -64, 0)));
+        assertEquals(Material.CAVE_AIR, store.get(key(3, -10, 3)));
+        assertEquals(Material.RAW_IRON_BLOCK, store.get(key(4, -10, 4)));
+        int mixed = 0;
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                assertEquals(Material.DEEPSLATE, store.get(key(x, 0, z)));
+                assertNull(store.get(key(x, 8, z)), "Stone must be untouched from Y 8 up");
+                if (store.get(key(x, 4, z)) == Material.DEEPSLATE) {
+                    mixed++;
+                }
+            }
+        }
+        assertTrue(mixed > 0 && mixed < 256, "Y 4 should mix stone and deepslate, got " + mixed);
+    }
+
+    /**
+     * Sky and surface water become rock carved by CaveBlock's own caves, leaving the
+     * roof margin solid and the vanilla terrain below untouched.
+     */
+    @Test
+    void testGenerateSurfaceNormalCarvesCavesAboveVanillaSurface() {
+        final int surface = 64;
+        final int seaLevel = 70;
+        final int top = 319;
+        Map<String, Material> store = new HashMap<>();
+        ChunkData data = buildChunkData(store);
+        store.clear();
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = surface; y < top; y++) {
+                    store.put(key(x, y, z), y < seaLevel ? Material.WATER : Material.AIR);
+                }
+            }
+        }
+        when(worldInfo.getEnvironment()).thenReturn(World.Environment.NORMAL);
+        when(worldInfo.getMinHeight()).thenReturn(MIN_HEIGHT);
+        when(worldInfo.getMaxHeight()).thenReturn(320);
+        when(worldInfo.getSeed()).thenReturn(123L);
+        ChunkGeneratorWorld cg = new ChunkGeneratorWorld(addon, World.Environment.NORMAL);
+        cg.generateSurface(worldInfo, new Random(0), 0, 0, data);
+
+        int open = countCaveAir(store);
+        int total = 16 * 16 * (top - surface);
+        assertTrue(open > total * 0.02 && open < total * 0.3, "Expected some caves above the surface, got " + open);
+        assertFalse(store.containsValue(Material.WATER), "Surface water must be removed");
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                for (int y = 8; y < surface; y++) {
+                    assertNull(store.get(key(x, y, z)), "Vanilla terrain must not be carved");
+                }
+                for (int y = 313; y < 318; y++) {
+                    assertEquals(Material.STONE, store.get(key(x, y, z)), "Roof margin must stay solid");
+                }
+            }
+        }
     }
 
     /** Runs generateSurface for a NORMAL world over chunk (0,0). */
     private void runNormalSurface(ChunkData data) {
+        runNormalSurface(data, MIN_HEIGHT);
+    }
+
+    private void runNormalSurface(ChunkData data, int minHeight) {
         when(worldInfo.getEnvironment()).thenReturn(World.Environment.NORMAL);
-        when(worldInfo.getMinHeight()).thenReturn(MIN_HEIGHT);
+        when(worldInfo.getMinHeight()).thenReturn(minHeight);
         when(worldInfo.getMaxHeight()).thenReturn(MAX_HEIGHT);
         lenient().when(worldInfo.getSeed()).thenReturn(123L);
         ChunkGeneratorWorld cg = new ChunkGeneratorWorld(addon, World.Environment.NORMAL);
