@@ -6,10 +6,11 @@ import org.bukkit.util.noise.NoiseGenerator;
 import org.bukkit.util.noise.SimplexNoiseGenerator;
 
 /**
- * Noise-based 3D cave carver used by the CaveBlock nether and end.
+ * Noise-based 3D cave carver used by the CaveBlock nether and end, and by the
+ * overworld above the vanilla surface.
  *
  * <p>The nether and end are filled solid by
- * {@link ChunkGeneratorWorld#generateNoise}. Because that manual fill does not
+ * {@link ChunkGeneratorWorld}. Because that manual fill does not
  * get vanilla's 1.18+ noise-cave system, this class provides an equivalent:
  * connected tunnels and rounded chambers carved out of the solid rock instead
  * of the old populator's random single-block holes.</p>

@@ -1,7 +1,7 @@
 name: CaveBlock
 main: world.bentobox.caveblock.CaveBlock
 version: ${version}${build.number}
-api-version: 3.14
+api-version: 3.23.0
 metrics: true
 repository: "BentoBoxWorld/CaveBlock"
 icon: "STONE_PICKAXE"
@@ -20,6 +20,15 @@ permissions:
     default: true
   caveblock.island.sethome:
     description: Let the player use the sethome command
+    default: true
+  caveblock.island.deletehome:
+    description: Allow use of '/cave deletehome' command - delete a home location
+    default: true
+  caveblock.island.homes:
+    description: Allow use of '/cave homes' command - list your homes
+    default: true
+  caveblock.island.renamehome:
+    description: Allow use of '/cave renamehome' command - rename a home location
     default: true
   caveblock.island.info:
     description: Let the player check other players info
